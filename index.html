@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setoran Kopi Dakas</title>
+<style>
+body{font-family:Arial,sans-serif;background:#17110d;color:#fff;margin:0;padding:16px}
+h2{text-align:center;margin:8px 0 4px}
+p{text-align:center;color:#cbb;margin:0 0 16px}
+.card{background:#261c15;border-radius:16px;padding:14px;margin-bottom:12px}
+.row{display:grid;grid-template-columns:1fr 62px 62px 78px;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid #3a2b20}
+.row:last-child{border:0}
+.head{font-size:12px;color:#cbb;font-weight:bold}
+input{width:100%;box-sizing:border-box;padding:10px 6px;border:0;border-radius:10px;text-align:center;font-size:16px}
+.nama{text-align:left;padding:12px;font-size:16px;margin-bottom:10px}
+.total{font-size:28px;font-weight:bold;text-align:center;color:#ffcf87}
+button{width:100%;padding:14px;border:0;border-radius:14px;background:#c47b3a;color:white;font-size:16px;font-weight:bold;margin-top:10px}
+button.abu{background:#3a2b20}
+small{color:#cbb}
+</style>
+</head>
+<body>
+
+<h2>☕ Setoran Kopi Dakas</h2>
+<p id="tanggal"></p>
+
+<div class="card">
+<input class="nama" id="nama" placeholder="Namo lu bree, contoh: Devi">
+<div class="row head"><div>Menu</div><div>Bawak</div><div>Siso</div><div>Hasil</div></div>
+<div id="list"></div>
+</div>
+
+<div class="card">
+<div style="text-align:center"><small>TOTAL SETORAN</small></div>
+<div class="total" id="grand">Rp0</div>
+<div style="text-align:center"><small id="cup">0 cup tajua</small></div>
+<button onclick="copyWA()">Copy untuak WA</button>
+<button class="abu" onclick="resetData()">Reset</button>
+</div>
+
+<script>
+const menu=[
+["Klasik",13000],["Soft",13000],["Strong",13000],
+["Matcha",13000],["Berry Creamy",13000],["Cold Brew",15000]
+];
+const list=document.getElementById("list");
+const tgl=new Date().toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+document.getElementById("tanggal").innerText=tgl;
+
+// Namo tasimpan otomatis, ndak paralu ketik ulang
+const namaInput=document.getElementById("nama");
+namaInput.value=localStorage.getItem("namaDakas")||"";
+namaInput.oninput=()=>localStorage.setItem("namaDakas",namaInput.value);
+
+menu.forEach((m,i)=>{
+ list.innerHTML+=`
+ <div class="row">
+  <div><b>${m[0]}</b><br><small>${m[1]/1000}k</small></div>
+  <input type="number" min="0" value="0" id="b${i}" oninput="hitung()">
+  <input type="number" min="0" value="0" id="s${i}" oninput="hitung()">
+  <div id="h${i}">Rp0</div>
+ </div>`;
+});
+
+const rp=n=>"Rp"+n.toLocaleString("id-ID");
+
+function hitung(){
+ let total=0,cup=0;
+ menu.forEach((m,i)=>{
+  let bawak=+document.getElementById("b"+i).value||0;
+  let siso=+document.getElementById("s"+i).value||0;
+  let tajua=Math.max(bawak-siso,0);
+  let hasil=tajua*m[1];
+  total+=hasil; cup+=tajua;
+  document.getElementById("h"+i).innerText=rp(hasil);
+ });
+ document.getElementById("grand").innerText=rp(total);
+ document.getElementById("cup").innerText=cup+" cup tajua";
+ return{total,cup};
+}
+
+function copyWA(){
+ let nama=namaInput.value.trim()||"-";
+ let teks=`*SETORAN KOPI DAKAS*\nNamo: ${nama}\nTanggal: ${tgl}\n\n`;
+ menu.forEach((m,i)=>{
+  let bawak=+document.getElementById("b"+i).value||0;
+  let siso=+document.getElementById("s"+i).value||0;
+  let tajua=Math.max(bawak-siso,0);
+  if(bawak>0) teks+=`${m[0]}: ${tajua} x ${m[1]/1000}k = ${rp(tajua*m[1])} (siso ${siso})\n`;
+ });
+ let h=hitung();
+ teks+=`\n*Total Setoran: ${rp(h.total)}*\n${h.cup} cup tajua`;
+ navigator.clipboard.writeText(teks);
+ alert("Alah tacopy bree, tingga paste ka WA");
+}
+
+function resetData(){
+ menu.forEach((m,i)=>{
+  document.getElementById("b"+i).value=0;
+  document.getElementById("s"+i).value=0;
+ });
+ hitung();
+}
+hitung();
+</script>
+</body>
+</html>
